@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        background-color: #ece9e1 !important;
+        background-image: none !important;
+    }
+
+    .monitor-header {
+        font-family: 'Georgia', serif;
+        font-size: 34px;
+        color: #173627;
+        margin-bottom: 30px;
+        font-weight: bold;
+        text-align: left;
+    }
+
+    /* HISTORY LOGS TABLE */
+    .table-card-wrapper {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 24px;
+        padding: 0;
+        overflow: hidden;
+        margin-bottom: 40px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.01);
+    }
+
+    /* REAL-TIME MONITOR TABLE */
+    .monitor-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        background-color: #ffffff;
+    }
+
+    .monitor-table th {
+        background-color: #173627;
+        color: #ffffff;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 15px;
+        font-weight: bold;
+        padding: 24px 30px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+    }
+
+    .monitor-table th:first-child { border-top-left-radius: 12px; }
+    .monitor-table th:last-child { border-top-right-radius: 12px; }
+
+    .monitor-table td {
+        padding: 24px 30px;
+        border-bottom: 2px solid #eee9dd;
+        color: #7a7261;
+        font-size: 16px;
+        font-weight: bold;
+        vertical-align: middle;
+    }
+
+    .slot-cell-text {
+        font-family: 'Georgia', serif;
+        font-size: 18px;
+        color: #5d5543;
+    }
+    
+    .type-cell-text {
+        font-family: sans-serif;
+        letter-spacing: 0.5px;
+    }
+
+    .table-badge {
+        display: inline-block;
+        padding: 4px 22px;
+        border-radius: 50px;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        text-align: center;
+        border: 2px solid transparent;
+        min-width: 90px;
+        letter-spacing: 0.5px;
+    }
+    .table-badge.available {
+        border-color: #173627;
+        color: #173627;
+        background-color: rgba(23, 54, 39, 0.05);
+    }
+    .table-badge.filled {
+        border-color: #b54a4a;
+        color: #b54a4a;
+        background-color: rgba(181, 74, 74, 0.05);
+    }
+    .table-badge.pwd-filled {
+        border-color: #b54a4a;
+        color: #947437;
+        background-color: #fff4d4;
+    }
+
+    .table-actions-footer {
+        padding: 22px 30px;
+        display: flex;
+        justify-content: flex-end;
+        background-color: #ffffff;
+    }
+
+    .export-action-trigger {
+        font-family: 'Georgia', serif;
+        color: #7a7261;
+        font-size: 16px;
+        font-weight: bold;
+        text-decoration: underline;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+        transition: color 0.2s ease;
+    }
+    .export-action-trigger:hover {
+        color: #173627;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="monitor-header">Parking Slot Monitor</div>
+
+<div class="table-card-wrapper">
+    <table class="monitor-table">
+        <thead>
+            <tr>
+                <th style="width: 15%;">Slot</th>
+                <th style="width: 20%;">Type</th>
+                <th style="width: 20%;">Sensor</th>
+                <th style="width: 20%;">Status</th>
+                <th style="width: 25%;">Last Updated</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="slot-cell-text">001</td>
+                <td class="type-cell-text">REGULAR</td>
+                <td>IR-3</td>
+                <td><span id="log-badge-slot1" class="table-badge available">Available</span></td>
+                <td><span id="log-time-slot1" style="font-family: sans-serif;">--:--:--</span></td>
+            </tr>
+            <tr>
+                <td class="slot-cell-text">002</td>
+                <td class="type-cell-text">REGULAR</td>
+                <td>IR-4</td>
+                <td><span id="log-badge-slot2" class="table-badge available">Available</span></td>
+                <td><span id="log-time-slot2" style="font-family: sans-serif;">--:--:--</span></td>
+            </tr>
+            <tr>
+                <td class="slot-cell-text">003</td>
+                <td class="type-cell-text">REGULAR</td>
+                <td>IR-5</td>
+                <td><span id="log-badge-slot3" class="table-badge available">Available</span></td>
+                <td><span id="log-time-slot3" style="font-family: sans-serif;">--:--:--</span></td>
+            </tr>
+            <tr>
+                <td class="slot-cell-text" style="color: #947437;">004</td>
+                <td class="type-cell-text" style="color: #947437;">PWD</td>
+                <td>IR-6</td>
+                <td><span id="log-badge-slot4" class="table-badge available">Available</span></td>
+                <td><span id="log-time-slot4" style="font-family: sans-serif;">--:--:--</span></td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div class="table-actions-footer">
+        <button class="export-action-trigger" onclick="alert('Exporting data tracking history logs...')">Export History</button>
+    </div>
+</div>
+
+<script>
+    function generateLiveTimestamp() {
+        const d = new Date();
+        return d.toTimeString().split(' ')[0];
+    }
+
+    let localCacheStates = { slot1: "", slot2: "", slot3: "", slot4_pwd: "" };
+
+    function synchronizeHistoryLogs() {
+        fetch('/get_data')
+            .then(response => response.json())
+            .then(data => {
+                const schema = [
+                    { dataKey: 'slot1', targetIndex: 1 },
+                    { dataKey: 'slot2', targetIndex: 2 },
+                    { dataKey: 'slot3', targetIndex: 3 },
+                    { dataKey: 'slot4_pwd', targetIndex: 4 }
+                ];
+
+                schema.forEach(item => {
+                    const sensorReading = data[item.dataKey];
+                    const badge = document.getElementById(`log-badge-slot${item.targetIndex}`);
+                    const clock = document.getElementById(`log-time-slot${item.targetIndex}`);
+
+                    if (badge) {
+                        // Only refresh text and timestamp if state changes to match design requirements
+                        if (localCacheStates[item.dataKey] !== sensorReading) {
+                            localCacheStates[item.dataKey] = sensorReading;
+                            
+                            badge.innerText = sensorReading;
+                            clock.innerText = generateLiveTimestamp();
+
+                            // Maintain specific design color codes for PWD active status
+                            if (item.targetIndex === 4 && sensorReading === "Filled") {
+                                badge.className = "table-badge pwd-filled";
+                            } else {
+                                badge.className = `table-badge ${sensorReading.toLowerCase()}`;
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => console.error("History Log Sync Error:", error));
+    }
+
+    // Keep data perfectly aligned every second
+    setInterval(synchronizeHistoryLogs, 1000);
+    synchronizeHistoryLogs();
+</script>
+{% endblock %}

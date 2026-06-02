@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Park Admin</title>
+    <style>
+        /* Global Styles */
+        body {
+            font-family: 'Georgia', serif; /* heading styles */
+            background-color: #f5f2eb;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Panel */
+        .sidebar {
+            width: 280px; 
+            background-color: #173627;
+            color: #eee9dd;
+            display: flex;
+            flex-direction: column;
+            padding: 35px 20px;
+            box-sizing: border-box;
+            border-right: 4px solid #0f251a;
+            position: fixed;
+            height: 100vh;
+        }
+
+    
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 50px;
+            padding-left: 5px;
+        }
+
+        .brand-logo-img {
+            height: 60px; 
+            width: auto;
+            object-fit: contain;
+        }
+
+        .brand-name {
+            font-family: 'Georgia', serif;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 0.2px;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .menu-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .menu-item a {
+            display: block;
+            color: #eee9dd;
+            text-decoration: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 50px; 
+            transition: all 0.2s ease;
+        }
+
+        .menu-item a:hover {
+            background-color: rgba(234, 227, 210, 0.1);
+            color: #ffffff;
+        }
+
+        .menu-item.active a {
+            background-color: rgba(234, 227, 210, 0.15);
+            border: 2px solid #2ecc71; 
+            color: #2ecc71;
+        }
+
+        .divider {
+            height: 2px;
+            background-color: rgba(234, 227, 210, 0.2);
+            margin: 25px 0;
+        }
+
+        .main-content {
+            margin-left: 280px; 
+            flex-grow: 1;
+            padding: 40px;
+            box-sizing: border-box;
+            background-image: radial-gradient(#cdbf9f 1.5px, transparent 1.5px); /* Polka dot grid matrix texture */
+            background-size: 30px 30px;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand-section">
+            <img src="{{ url_for('static', filename='images/adet logo.png') }}" alt="Smart Park Logo" class="brand-logo-img">
+            <div class="brand-name">Smart Park</div>
+        </div>
+
+        <ul class="menu-list">
+            <li class="menu-item {% if active_page == 'dashboard' %}active{% endif %}">
+                <a href="/dashboard">Dashboard</a>
+            </li>
+            <li class="menu-item {% if active_page == 'history' %}active{% endif %}">
+                <a href="/history">History Logs</a>
+            </li>
+            <li class="menu-item {% if active_page == 'maintenance' %}active{% endif %}">
+                <a href="/maintenance">Maintenance</a>
+            </li>
+            
+            <div class="divider"></div>
+            
+            <li class="menu-item {% if active_page == 'settings' %}active{% endif %}">
+                <a href="/settings">⚙️ Settings</a>
+            </li>
+            <li class="menu-item">
+                <a href="/" style="color: #ff6b6b;">← Log out</a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+</body>
+</html>

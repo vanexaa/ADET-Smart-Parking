@@ -1,0 +1,411 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        background-color: #ece9e1 !important;
+        background-image: none !important;
+    }
+
+    .mgmt-header-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    .mgmt-title {
+        font-family: 'Georgia', serif;
+        font-size: 15px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+        letter-spacing: 0.5px;
+    }
+    .add-slot-action-btn {
+        background-color: #173627;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .editor-wrapper-card {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    .editor-card-label {
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+        margin-bottom: 15px;
+        letter-spacing: 0.5px;
+    }
+    .editor-inputs-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 15px;
+    }
+    .editor-field-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .editor-field-cell label {
+        font-size: 10px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #a39984;
+    }
+    .editor-field-cell input, .editor-field-cell select {
+        background-color: #fcfbfa;
+        border: 1px solid #ded6c2;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        color: #4a4a4a;
+        font-weight: bold;
+        outline: none;
+    }
+    .editor-action-footer {
+        display: flex;
+        gap: 10px;
+    }
+    .btn-editor-save {
+        background-color: #173627;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 20px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .btn-editor-cancel {
+        background-color: transparent;
+        color: #7a7261;
+        border: 1px solid #ded6c2;
+        border-radius: 6px;
+        padding: 8px 18px;
+        font-size: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .inventory-section-title {
+        font-size: 12px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+        margin-bottom: 12px;
+        letter-spacing: 0.5px;
+    }
+    .inventory-table-container {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .inventory-grid-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+    .inventory-grid-table th {
+        background-color: #ffffff;
+        color: #a39984;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        padding: 15px 20px;
+        border-bottom: 2px solid #eee9dd;
+        letter-spacing: 0.5px;
+    }
+    .inventory-grid-table td {
+        padding: 15px 20px;
+        border-bottom: 1px solid #f4f1ea;
+        color: #5d5543;
+        font-size: 13px;
+        font-weight: bold;
+        vertical-align: middle;
+    }
+    .inventory-grid-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .pill-txt { font-weight: bold; font-size: 11px; text-transform: uppercase; }
+    .pill-txt.available { color: #2ecc71; }
+    .pill-txt.occupied { color: #e74c3c; }
+    .pill-txt.reserved { color: #f39c12; }
+
+    .type-txt { font-weight: bold; font-size: 11px; text-transform: uppercase; color: #3498db; }
+    .type-txt.pwd { color: #f39c12; }
+
+    .row-ctrl-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 6px;
+        color: #7a7261;
+    }
+    .row-ctrl-btn:hover { color: #173627; }
+    .row-ctrl-btn.del-btn:hover { color: #e74c3c; }
+
+    .logout-overlay-pane {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.15);
+        z-index: 9999;
+        display: none;
+    }
+    .logout-overlay-pane.active {
+        display: block;
+    }
+    
+    .logout-bubble-box {
+        background-color: #fcfbfa;
+        border: 2px solid #e1dacb;
+        border-radius: 16px;
+        padding: 18px;
+        text-align: center;
+        width: 240px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .logout-bubble-box::before {
+        content: "";
+        position: absolute;
+        left: -12px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-width: 12px 12px 12px 0;
+        border-style: solid;
+        border-color: transparent #e1dacb transparent transparent;
+        display: block;
+        width: 0;
+    }
+    .logout-bubble-box::after {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-width: 11px 11px 11px 0;
+        border-style: solid;
+        border-color: transparent #fcfbfa transparent transparent;
+        display: block;
+        width: 0;
+    }
+    
+    .logout-prompt-message {
+        font-family: sans-serif;
+        font-size: 13px;
+        color: #5d5543;
+        font-weight: bold;
+        line-height: 1.4;
+    }
+
+    .logout-toggle-container {
+        width: 100%;
+    }
+    .btn-logout-confirm {
+        background-color: #b54a4a;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        width: 100%;
+        box-shadow: 0 3px 8px rgba(181, 74, 74, 0.2);
+    }
+    .btn-logout-confirm:hover {
+        background-color: #9c3c3c;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mgmt-header-container">
+    <div class="mgmt-title">Parking Slot Management</div>
+    <button class="add-slot-action-btn" onclick="alert('Adding new parking slot parameters...')">➕ Add Slot</button>
+</div>
+
+<div class="editor-wrapper-card">
+    <div class="editor-card-label" id="editor-panel-headline">Edit Slot A-01</div>
+    <form id="slot-editor-form" onsubmit="processSlotUpdate(event)">
+        <input type="hidden" id="target-slot-idx" value="0">
+        <div class="editor-inputs-row">
+            <div class="editor-field-cell">
+                <label>Slot ID</label>
+                <input type="text" id="form-slot-name" value="A-01" required>
+            </div>
+            <div class="editor-field-cell">
+                <label>Status</label>
+                <select id="form-slot-status">
+                    <option value="Available">Available</option>
+                    <option value="Occupied">Occupied</option>
+                    <option value="Reserved">Reserved</option>
+                </select>
+            </div>
+            <div class="editor-field-cell">
+                <label>Type</label>
+                <select id="form-slot-type">
+                    <option value="Regular">Regular</option>
+                    <option value="PWD Reserved">PWD Reserved</option>
+                </select>
+            </div>
+        </div>
+        <div class="editor-action-footer">
+            <button type="submit" class="btn-editor-save">💾 Save</button>
+            <button type="button" class="btn-editor-cancel" onclick="resetEditorToDefault()">✕ Cancel</button>
+        </div>
+    </form>
+</div>
+
+<div class="inventory-section-title">Current Slots (<span id="slot-inventory-counter">4</span>)</div>
+<div class="inventory-table-container">
+    <table class="inventory-grid-table">
+        <thead>
+            <tr>
+                <th style="width: 25%;">Slot ID</th>
+                <th style="width: 25%;">Status</th>
+                <th style="width: 30%;">Type</th>
+                <th style="width: 20%; text-align: center;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="inventory-table-body-root">
+        </tbody>
+    </table>
+</div>
+
+<div id="logout-verification-modal" class="logout-overlay-pane" onclick="closeLogoutModal()">
+    <div class="logout-bubble-box" id="logout-bubble-element" onclick="event.stopPropagation()">
+        <div class="logout-prompt-message">Are you sure you want to log out?</div>
+        <div class="logout-toggle-container">
+            <button class="btn-logout-confirm" onclick="window.location.href='/'">CONFIRM</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- SLOTS ENGINE OPERATIONS ---
+    let activeSlotsRegistry = [
+        { name: "A-01", status: "Available", type: "Regular" },
+        { name: "A-02", status: "Occupied", type: "Regular" },
+        { name: "A-03", status: "Available", type: "Regular" },
+        { name: "A-04", status: "Reserved", type: "PWD Reserved" }
+    ];
+
+    function renderSlotsInventory() {
+        const root = document.getElementById('inventory-table-body-root');
+        if (!root) return;
+        root.innerHTML = '';
+        
+        activeSlotsRegistry.forEach((slot, index) => {
+            const tr = document.createElement('tr');
+            const statusClass = slot.status.toLowerCase();
+            const typeClass = slot.type === "PWD Reserved" ? "pwd" : "regular";
+
+            tr.innerHTML = `
+                <td style="font-family: 'Georgia', serif; font-size: 14px; color: #173627;">${slot.name}</td>
+                <td><span class="pill-txt ${statusClass}">${slot.status}</span></td>
+                <td><span class="type-txt ${typeClass}">${slot.type}</span></td>
+                <td style="text-align: center;">
+                    <button class="row-ctrl-btn" onclick="populateEditorFields(${index})">📝</button>
+                    <button class="row-ctrl-btn del-btn" onclick="deleteSlotRow(${index})">🗑️</button>
+                </td>
+            `;
+            root.appendChild(tr);
+        });
+
+        document.getElementById('slot-inventory-counter').innerText = activeSlotsRegistry.length;
+    }
+
+    function populateEditorFields(index) {
+        const slot = activeSlotsRegistry[index];
+        document.getElementById('target-slot-idx').value = index;
+        document.getElementById('form-slot-name').value = slot.name;
+        document.getElementById('form-slot-status').value = slot.status;
+        document.getElementById('form-slot-type').value = slot.type;
+        
+        document.getElementById('editor-panel-headline').innerText = `Edit Slot ${slot.name}`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function processSlotUpdate(e) {
+        e.preventDefault();
+        const index = parseInt(document.getElementById('target-slot-idx').value);
+        
+        activeSlotsRegistry[index].name = document.getElementById('form-slot-name').value;
+        activeSlotsRegistry[index].status = document.getElementById('form-slot-status').value;
+        activeSlotsRegistry[index].type = document.getElementById('form-slot-type').value;
+
+        renderSlotsInventory();
+        resetEditorToDefault();
+    }
+
+    function resetEditorToDefault() {
+        document.getElementById('slot-editor-form').reset();
+        document.getElementById('target-slot-idx').value = "0";
+        document.getElementById('editor-panel-headline').innerText = "Edit Slot A-01";
+    }
+
+    function deleteSlotRow(index) {
+        if(confirm(`Remove slot ${activeSlotsRegistry[index].name} from infrastructure layout?`)) {
+            activeSlotsRegistry.splice(index, 1);
+            renderSlotsInventory();
+            resetEditorToDefault();
+        }
+    }
+
+
+    // --- 2. GLOBAL INTERCEPT ENGINE ---
+    document.addEventListener("DOMContentLoaded", function() {
+        renderSlotsInventory();
+
+        // Target the precise exact signature link string from your untouched base.html
+        const logoutAnchorLink = document.querySelector('a[href="/"][style*="color: #ff6b6b"]');
+        
+        if (logoutAnchorLink) {
+            logoutAnchorLink.addEventListener('click', function(event) {
+                event.preventDefault(); // Stop immediate redirection
+                
+                const modalOverlay = document.getElementById('logout-verification-modal');
+                const bubbleBox = document.getElementById('logout-bubble-element');
+                
+                modalOverlay.classList.add('active');
+                
+                // Track visual boundary metrics
+                const boundaryCoords = logoutAnchorLink.getBoundingClientRect();
+                
+                bubbleBox.style.position = 'absolute';
+                bubbleBox.style.left = (boundaryCoords.right + 25) + 'px';
+                bubbleBox.style.top = (boundaryCoords.top - 12) + 'px';
+            });
+        }
+    });
+
+    function closeLogoutModal() {
+        document.getElementById('logout-verification-modal').classList.remove('active');
+    }
+</script>
+{% endblock %}

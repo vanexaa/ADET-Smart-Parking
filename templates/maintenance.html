@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        background-color: #ece9e1 !important;
+        background-image: none !important;
+    }
+
+    .maintenance-title {
+        font-family: 'Georgia', serif;
+        font-size: 32px;
+        color: #173627;
+        font-weight: bold;
+        margin-bottom: 2px;
+    }
+    .maintenance-subtitle {
+        font-size: 14px;
+        color: #7a7261;
+        font-weight: bold;
+        margin-bottom: 25px;
+    }
+
+    .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    .summary-box {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 14px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .sb-title {
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .sb-count {
+        font-size: 24px;
+        font-weight: bold;
+        color: #173627;
+        margin-top: 8px;
+    }
+    .sb-pending { border-left: 6px solid #f39c12; color: #f39c12; }
+    .sb-progress { border-left: 6px solid #3498db; color: #3498db; }
+    .sb-complete { border-left: 6px solid #2ecc71; color: #2ecc71; }
+
+    .list-header-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    .list-headline {
+        font-size: 13px;
+        font-weight: bold;
+        color: #7a7261;
+        text-transform: uppercase;
+    }
+    .add-task-btn {
+        background-color: #173627;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .task-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 40px;
+    }
+    .task-card {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.2s ease;
+    }
+    .task-info-side {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .task-headline-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .task-title-text {
+        font-family: 'Georgia', serif;
+        font-size: 16px;
+        font-weight: bold;
+        color: #173627;
+    }
+    .task-meta-text {
+        font-size: 12px;
+        color: #9e9581;
+        font-weight: 500;
+    }
+
+    .prio-badge {
+        font-size: 10px;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+    }
+    .prio-high { background-color: rgba(231, 76, 60, 0.1); color: #e74c3c; }
+    .prio-medium { background-color: rgba(243, 156, 18, 0.1); color: #f39c12; }
+    .prio-low { background-color: rgba(52, 152, 219, 0.1); color: #3498db; }
+
+    .status-badge {
+        font-size: 10px;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+    }
+    .stat-pending { background-color: rgba(243, 156, 18, 0.1); color: #f39c12; }
+    .stat-progress { background-color: rgba(52, 152, 219, 0.1); color: #3498db; }
+    .stat-complete { background-color: rgba(46, 204, 113, 0.1); color: #2ecc71; }
+
+    .task-actions-side {
+        display: flex;
+        gap: 10px;
+    }
+    .icon-action-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        padding: 4px;
+        color: #7a7261;
+        transition: color 0.2s ease;
+    }
+    .icon-action-btn:hover { color: #173627; }
+    .btn-delete:hover { color: #b54a4a; }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+    .modal-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .modal-box {
+        background-color: #fbf9f4;
+        border: 2px solid #e1dacb;
+        border-radius: 16px;
+        width: 500px;
+        padding: 25px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .modal-box-title {
+        font-family: 'Georgia', serif;
+        font-size: 14px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+        margin-bottom: 20px;
+        letter-spacing: 0.5px;
+    }
+    .form-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 15px;
+    }
+    .form-group label {
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+        background-color: #ffffff;
+        border: 1px solid #ded6c2;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 14px;
+        color: #4a4a4a;
+        outline: none;
+    }
+    .form-buttons-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .btn-submit {
+        background-color: #173627;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 20px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .btn-cancel {
+        background-color: transparent;
+        color: #7a7261;
+        border: 1px solid #ded6c2;
+        border-radius: 6px;
+        padding: 10px 20px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="maintenance-title">Maintenance Backlog</div>
+<div class="maintenance-subtitle">Track and manage system maintenance tasks</div>
+
+<div class="summary-strip">
+    <div class="summary-box sb-pending">
+        <div class="sb-title">⏳ Pending</div>
+        <div id="count-pending" class="sb-count">0</div>
+    </div>
+    <div class="summary-box sb-progress">
+        <div class="sb-title">🔧 In Progress</div>
+        <div id="count-progress" class="sb-count">0</div>
+    </div>
+    <div class="summary-box sb-complete">
+        <div class="sb-title">✅ Completed</div>
+        <div id="count-complete" class="sb-count">0</div>
+    </div>
+</div>
+
+<div class="list-header-bar">
+    <div class="list-headline">All Tasks (<span id="total-tasks-label">0</span>)</div>
+    <button class="add-task-btn" onclick="openAddModal()">➕ Add Task</button>
+</div>
+
+<div id="tasks-list-root" class="task-container">
+</div>
+
+<div id="add-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-box-title">Add New Task</div>
+        <form id="add-task-form" onsubmit="handleAddTaskSubmit(event)">
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="add-title" placeholder="Task title" required>
+                </div>
+                <div class="form-group">
+                    <label>Assigned To</label>
+                    <input type="text" id="add-assigned" placeholder="Team or person" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="add-desc" rows="3" placeholder="Task description" required></textarea>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="add-priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="add-status">
+                        <option value="Pending" selected>Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-buttons-row">
+                <button type="submit" class="btn-submit">💾 Save</button>
+                <button type="button" class="btn-cancel" onclick="closeAddModal()">✕ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="edit-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-box-title">Edit Task</div>
+        <form id="edit-task-form" onsubmit="handleEditTaskSubmit(event)">
+            <input type="hidden" id="edit-id">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="edit-title" required>
+            </div>
+            <div class="form-group">
+                <label>Assigned To</label>
+                <input type="text" id="edit-assigned" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="edit-desc" rows="3" required></textarea>
+            </div>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="edit-priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="edit-status">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-buttons-row">
+                <button type="submit" class="btn-submit">💾 Save Changes</button>
+                <button type="button" class="btn-cancel" onclick="closeEditModal()">✕ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Initial dataset seed 
+    let maintenanceTasks = [
+        {
+            id: 1,
+            title: "Sensor IR-3 Calibration",
+            description: "IR sensor showing inconsistent readings, needs recalibration.",
+            assigned: "Tech Team",
+            priority: "High",
+            status: "In Progress",
+            created: "Created: 2026-05-28"
+        },
+        {
+            id: 2,
+            title: "Parking Slot A-02 Marking Repair",
+            description: "Slot markings are fading, requires line repaint.",
+            assigned: "Maintenance",
+            priority: "Medium",
+            status: "Pending",
+            created: "Created: 2026-05-28"
+        },
+        {
+            id: 3,
+            title: "Arduino Connection Check",
+            description: "Periodic connection checks on absolute port streams.",
+            assigned: "IT Team",
+            priority: "Low",
+            status: "Completed",
+            created: "Created: 2026-05-20"
+        }
+    ];
+
+    function renderBacklogBoard() {
+        const root = document.getElementById('tasks-list-root');
+        root.innerHTML = '';
+
+        let counts = { Pending: 0, "In Progress": 0, Completed: 0 };
+
+        maintenanceTasks.forEach(task => {
+            counts[task.status]++;
+
+            const card = document.createElement('div');
+            card.className = 'task-card';
+            
+            const prioClass = `prio-${task.priority.toLowerCase()}`;
+            const statClass = `stat-${task.status.toLowerCase().replace(' ', '')}`;
+
+            card.innerHTML = `
+                <div class="task-info-side">
+                    <div class="task-headline-group">
+                        <span class="task-title-text">${task.title}</span>
+                        <span class="prio-badge ${prioClass}">${task.priority}</span>
+                        <span class="status-badge ${statClass}">${task.status}</span>
+                    </div>
+                    <div style="font-size: 13px; color: #5d5543; margin-top: 2px;">${task.description}</div>
+                    <div class="task-meta-text">Assigned: ${task.assigned} &nbsp;|&nbsp; ${task.created}</div>
+                </div>
+                <div class="task-actions-side">
+                    <button class="icon-action-btn" onclick="openEditModal(${task.id})">📝</button>
+                    <button class="icon-action-btn btn-delete" onclick="deleteTask(${task.id})">🗑️</button>
+                </div>
+            `;
+            root.appendChild(card);
+        });
+
+        document.getElementById('count-pending').innerText = counts['Pending'];
+        document.getElementById('count-progress').innerText = counts['In Progress'];
+        document.getElementById('count-complete').innerText = counts['Completed'];
+        document.getElementById('total-tasks-label').innerText = maintenanceTasks.length;
+    }
+
+    function openAddModal() { document.getElementById('add-modal').classList.add('active'); }
+    function closeAddModal() { document.getElementById('add-modal').classList.remove('active'); document.getElementById('add-task-form').reset(); }
+    
+    function openEditModal(id) {
+        const task = maintenanceTasks.find(t => t.id === id);
+        if(!task) return;
+
+        document.getElementById('edit-id').value = task.id;
+        document.getElementById('edit-title').value = task.title;
+        document.getElementById('edit-assigned').value = task.assigned;
+        document.getElementById('edit-desc').value = task.description;
+        document.getElementById('edit-priority').value = task.priority;
+        document.getElementById('edit-status').value = task.status;
+
+        document.getElementById('edit-modal').classList.add('active');
+    }
+    function closeEditModal() { document.getElementById('edit-modal').classList.remove('active'); }
+
+    function handleAddTaskSubmit(e) {
+        e.preventDefault();
+        const today = new Date().toISOString().split('T')[0];
+        
+        const newTask = {
+            id: Date.now(),
+            title: document.getElementById('add-title').value,
+            assigned: document.getElementById('add-assigned').value,
+            description: document.getElementById('add-desc').value,
+            priority: document.getElementById('add-priority').value,
+            status: document.getElementById('add-status').value,
+            created: `Created: ${today}`
+        };
+
+        maintenanceTasks.unshift(newTask);
+        renderBacklogBoard();
+        closeAddModal();
+    }
+
+    function handleEditTaskSubmit(e) {
+        e.preventDefault();
+        const id = parseInt(document.getElementById('edit-id').value);
+        const task = maintenanceTasks.find(t => t.id === id);
+        
+        if (task) {
+            task.title = document.getElementById('edit-title').value;
+            task.assigned = document.getElementById('edit-assigned').value;
+            task.description = document.getElementById('edit-desc').value;
+            task.priority = document.getElementById('edit-priority').value;
+            task.status = document.getElementById('edit-status').value;
+        }
+
+        renderBacklogBoard();
+        closeEditModal();
+    }
+
+    function deleteTask(id) {
+        if(confirm("Are you sure you want to delete this maintenance record?")) {
+            maintenanceTasks = maintenanceTasks.filter(t => t.id !== id);
+            renderBacklogBoard();
+        }
+    }
+
+    renderBacklogBoard();
+</script>
+{% endblock %}

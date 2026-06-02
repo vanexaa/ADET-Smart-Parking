@@ -1,0 +1,457 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        background-color: #ece9e1 !important;
+        background-image: none !important;
+    }
+
+    /* Global Typography Reset */
+    .dashboard-header {
+        font-family: 'Georgia', serif;
+        font-size: 38px;
+        color: #173627;
+        margin-bottom: 5px;
+        font-weight: bold;
+        text-align: left;
+    }
+
+    /* GLOBAL PARKING STATUS METRICS CARD */
+    .global-status-card {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 24px;
+        padding: 25px 35px;
+        margin-bottom: 30px;
+        position: relative;
+    }
+
+    .status-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+    .card-title-main {
+        font-family: 'Georgia', serif;
+        font-size: 20px;
+        text-transform: uppercase;
+        color: #7a7261;
+        letter-spacing: 1px;
+        font-weight: bold;
+    }
+
+    /* System capacity flag badge right-aligned */
+    .capacity-flag {
+        border: 2px solid #b54a4a;
+        background-color: rgba(181, 74, 74, 0.05);
+        color: #b54a4a;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-weight: bold;
+        font-size: 14px;
+        text-transform: uppercase;
+    }
+
+    .metrics-wrapper {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+    }
+
+    .metric-box {
+        background-color: #ffffff;
+        border: 2px solid #ded6c2;
+        border-radius: 20px;
+        padding: 15px 20px;
+        text-align: center;
+        box-shadow: inset 0 0 10px rgba(0,0,0,0.01);
+    }
+
+    .metric-label {
+        font-size: 13px;
+        color: #7a7261;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+        font-size: 26px;
+        font-weight: bold;
+        color: #173627;
+        margin-bottom: 12px;
+    }
+
+    /* Precision Progress Fill Bars */
+    .progress-bar-container {
+        background-color: #eee9dd;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+        margin-bottom: 5px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%; 
+        transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .fill-vacant { background-color: #173627; }
+    .fill-occupied { background-color: #b54a4a; }
+    .fill-pwd { background-color: #b54a4a; }
+
+    .progress-percentage-label {
+        font-size: 11px;
+        color: #7a7261;
+        font-weight: bold;
+    }
+
+    .recommendation-banner {
+        background-color: #173627;
+        color: #ffffff;
+        border-radius: 24px;
+        padding: 20px;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+
+    .rec-badge {
+        background-color: #2ecc71;
+        color: #173627;
+        padding: 6px 25px;
+        border-radius: 10px;
+        font-weight: bold;
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 15px;
+        letter-spacing: 0.5px;
+    }
+
+    .legend-cluster {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-bottom: 30px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        color: #7a7261;
+        font-weight: bold;
+    }
+
+    .legend-indicator-box {
+        width: 40px;
+        height: 18px;
+        border-radius: 6px;
+        border: 2px solid transparent;
+    }
+    .lib-avail { border-color: #173627; background-color: rgba(23, 54, 39, 0.05); }
+    .lib-filled { border-color: #b54a4a; background-color: rgba(181, 74, 74, 0.05); }
+    .lib-pwd { border-color: #b54a4a; background-color: #fff4d4; }
+
+    /* PARKING GRID QUAD CONTAINER */
+    .parking-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 25px;
+        margin-bottom: 35px;
+    }
+
+    .slot-card {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 28px;
+        padding: 22px;
+        text-align: center;
+    }
+
+    .slot-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .slot-title {
+        font-family: 'Georgia', serif;
+        font-size: 20px;
+        font-weight: bold;
+        color: #173627;
+    }
+
+    .state-pill {
+        padding: 4px 14px;
+        border-radius: 50px;
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        border: 2px solid transparent;
+    }
+    .state-pill.available { border-color: #173627; color: #173627; background-color: rgba(23, 54, 39, 0.05); }
+    .state-pill.filled { border-color: #b54a4a; color: #b54a4a; background-color: rgba(181, 74, 74, 0.05); }
+
+    .slot-visual-bed {
+        height: 110px;
+        border-radius: 20px;
+        border: 2px dashed #cdbf9f;
+        margin-bottom: 15px;
+        transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+    .slot-visual-bed.available { background-color: rgba(46, 204, 113, 0.1); border-color: #2ecc71; }
+    .slot-visual-bed.filled { background-color: rgba(181, 74, 74, 0.08); border-color: #b54a4a; }
+    .slot-visual-bed.pwd-filled { background-color: #fff4d4; border-color: #b54a4a; }
+
+    .proximity-text {
+        font-size: 15px;
+        color: #7a7261;
+        font-weight: bold;
+    }
+
+    .log-feed-box {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 24px;
+        padding: 0;
+        overflow: hidden;
+        text-align: left;
+    }
+
+    .feed-title {
+        font-size: 14px;
+        font-weight: bold;
+        color: #7a7261;
+        text-transform: uppercase;
+        padding: 20px 25px;
+        border-bottom: 2px solid #eee9dd;
+        margin: 0;
+        letter-spacing: 0.5px;
+    }
+
+    .feed-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .feed-item {
+        padding: 16px 25px;
+        border-bottom: 1px solid #eee9dd;
+        font-size: 14px;
+        color: #4a4a4a;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 500;
+    }
+    .feed-item:last-child {
+        border-bottom: none;
+    }
+
+    .feed-dot {
+        width: 18px;
+        height: 18px;
+        background-color: #173627;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">Welcome, Admin</div>
+<div style="color: #7a7261; font-size: 14px; margin-bottom: 30px; font-weight: bold;">Review your real-time parking ecosystem panel indicators below.</div>
+
+<div class="global-status-card">
+    <div class="status-card-header">
+        <div class="card-title-main">Global Parking Status</div>
+        <div id="capacity-indicator" class="capacity-flag">NORMAL</div>
+    </div>
+    
+    <div class="metrics-wrapper">
+        <div class="metric-box">
+            <div class="metric-label">Vacant Slots</div>
+            <div id="count-vacant" class="metric-value">0 / 4</div>
+            <div class="progress-bar-container"><div id="bar-vacant" class="progress-fill fill-vacant"></div></div>
+            <div id="pct-vacant" class="progress-percentage-label">0% of total slots</div>
+        </div>
+        <div class="metric-box">
+            <div class="metric-label">Occupied Slots</div>
+            <div id="count-occupied" class="metric-value">0 / 4</div>
+            <div class="progress-bar-container"><div id="bar-occupied" class="progress-fill fill-occupied"></div></div>
+            <div id="pct-occupied" class="progress-percentage-label">0% of total slots</div>
+        </div>
+        <div class="metric-box">
+            <div class="metric-label">PWD Slots</div>
+            <div id="count-pwd" class="metric-value">0 / 1</div>
+            <div class="progress-bar-container"><div id="bar-pwd" class="progress-fill fill-pwd"></div></div>
+            <div id="pct-pwd" class="progress-percentage-label">0% of total slots</div>
+        </div>
+    </div>
+</div>
+
+<div class="recommendation-banner">
+    <div style="font-size: 13px; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">SMART RECOMMENDATION SLOT</div>
+    <div style="font-size: 15px; margin-top: 4px; opacity: 0.8; font-weight: bold;">Next available regular parking slot:</div>
+    <div id="rec-space" class="rec-badge">Checking Sensors...</div>
+</div>
+
+<div class="legend-cluster">
+    <div class="legend-item">
+        <div class="legend-indicator-box lib-avail"></div> Available
+    </div>
+    <div class="legend-item">
+        <div class="legend-indicator-box lib-filled"></div> Filled
+    </div>
+    <div class="legend-item">
+        <div class="legend-indicator-box lib-pwd"></div> PWD
+    </div>
+</div>
+
+<div class="parking-grid">
+    <div class="slot-card">
+        <div class="slot-header">
+            <div class="slot-title">SLOT - 001</div>
+            <span id="pill-slot1" class="state-pill">Loading</span>
+        </div>
+        <div id="bed-slot1" class="slot-visual-bed"></div>
+        <div id="text-slot1" class="proximity-text">Reading...</div>
+    </div>
+    <div class="slot-card">
+        <div class="slot-header">
+            <div class="slot-title">SLOT - 002</div>
+            <span id="pill-slot2" class="state-pill">Loading</span>
+        </div>
+        <div id="bed-slot2" class="slot-visual-bed"></div>
+        <div id="text-slot2" class="proximity-text">Reading...</div>
+    </div>
+    <div class="slot-card">
+        <div class="slot-header">
+            <div class="slot-title">SLOT - 003</div>
+            <span id="pill-slot3" class="state-pill">Loading</span>
+        </div>
+        <div id="bed-slot3" class="slot-visual-bed"></div>
+        <div id="text-slot3" class="proximity-text">Reading...</div>
+    </div>
+    <div class="slot-card">
+        <div class="slot-header">
+            <div class="slot-title" style="color: #947437;">SLOT - 004 PWD</div>
+            <span id="pill-slot4" class="state-pill">Loading</span>
+        </div>
+        <div id="bed-slot4" class="slot-visual-bed"></div>
+        <div id="text-slot4" class="proximity-text">Reading...</div>
+    </div>
+</div>
+
+<div class="log-feed-box">
+    <div class="feed-title">Live Monitoring</div>
+    <div class="feed-list" id="live-feed-container">
+        <div class="feed-item"><div class="feed-dot"></div>System initialized — all sensors online</div>
+    </div>
+</div>
+
+<script>
+    let lastStates = { slot1: "", slot2: "", slot3: "", slot4_pwd: "" };
+
+    function logEvent(message) {
+        const container = document.getElementById('live-feed-container');
+        const item = document.createElement('div');
+        item.className = 'feed-item';
+        item.innerHTML = `<div class="feed-dot"></div>${message}`;
+        container.insertBefore(item, container.firstChild);
+        
+        if (container.children.length > 6) {
+            container.removeChild(container.lastChild);
+        }
+    }
+
+    function updateDashboardUI(data) {
+        let vacantCount = 0;
+        let occupiedCount = 0;
+        const slotKeys = ['slot1', 'slot2', 'slot3', 'slot4_pwd'];
+        
+        slotKeys.forEach((key, index) => {
+            const numStr = `A-0${index + 1}`;
+            const status = data[key];
+            
+            if (lastStates[key] !== "" && lastStates[key] !== status && status !== "Disconnected") {
+                const actionVerb = status === "Available" ? "exited" : "entered";
+                const targetState = status === "Available" ? "Available" : "Occupied";
+                logEvent(`Vehicle ${actionVerb} ${numStr} &rarr; status changed to ${targetState}`);
+            }
+            lastStates[key] = status;
+
+            if (status === "Available") vacantCount++;
+            if (status === "Filled") occupiedCount++;
+
+            const pill = document.getElementById(`pill-slot${index+1}`);
+            const bed = document.getElementById(`bed-slot${index+1}`);
+            const txt = document.getElementById(`text-slot${index+1}`);
+
+            if (pill && bed && txt) {
+                pill.innerText = status;
+                pill.className = `state-pill ${status.toLowerCase()}`;
+                
+                // Specific matching styling override for PWD slot asset background
+                if (index === 3 && status === "Filled") {
+                    bed.className = "slot-visual-bed pwd-filled";
+                } else {
+                    bed.className = `slot-visual-bed ${status.toLowerCase()}`;
+                }
+                
+                txt.innerText = status === "Available" ? "No Vehicle" : "Vehicle Detected";
+            }
+        });
+
+        // Compute running data calculations for global counters
+        document.getElementById('count-vacant').innerText = `${vacantCount} / 4`;
+        const vacantPct = Math.round((vacantCount / 4) * 100);
+        document.getElementById('bar-vacant').style.width = `${vacantPct}%`;
+        document.getElementById('pct-vacant').innerText = `${vacantPct}% of total slots`;
+
+        document.getElementById('count-occupied').innerText = `${occupiedCount} / 4`;
+        const occupiedPct = Math.round((occupiedCount / 4) * 100);
+        document.getElementById('bar-occupied').style.width = `${occupiedPct}%`;
+        document.getElementById('pct-occupied').innerText = `${occupiedPct}% of total slots`;
+
+        let pwdCount = data.slot4_pwd === "Filled" ? 1 : 0;
+        document.getElementById('count-pwd').innerText = `${pwdCount} / 1`;
+        const pwdPct = pwdCount * 100;
+        document.getElementById('bar-pwd').style.width = `${pwdPct}%`;
+        document.getElementById('pct-pwd').innerText = `${pwdPct}% of total slots`;
+
+        // Global capacity upper-right warning tag 
+        const flag = document.getElementById('capacity-indicator');
+        if (occupiedCount >= 3) {
+            flag.innerText = "ALMOST FULL";
+            flag.style.color = "#b54a4a";
+            flag.style.borderColor = "#b54a4a";
+            flag.style.backgroundColor = "rgba(181, 74, 74, 0.05)";
+        } else {
+            flag.innerText = "NORMAL";
+            flag.style.color = "#173627";
+            flag.style.borderColor = "#173627";
+            flag.style.backgroundColor = "rgba(23, 54, 39, 0.05)";
+        }
+
+        document.getElementById('rec-space').innerText = data.recommendation === "FULL" ? "PARKING FULL" : data.recommendation;
+    }
+
+    function pollDataStream() {
+        fetch('/get_data')
+            .then(res => res.json())
+            .then(data => updateDashboardUI(data))
+            .catch(err => console.error("Data stream sync failure:", err));
+    }
+
+    setInterval(pollDataStream, 1000);
+    pollDataStream();
+</script>
+{% endblock %}
