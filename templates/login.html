@@ -273,10 +273,13 @@
                     <img src="{{ url_for('static', filename='images/adet logo.png') }}" alt="Smart Park Logo Icon" class="form-logo-img">
                 </div>
 
-                <form class="inputs-form-body" action="/" method="POST">
+                <form id="login-form-element" class="inputs-form-body" action="/" method="POST">
                     
                     {% if error %}
-                        <div class="error-message-banner">⚠️ {{ error }}</div>
+                        <div class="error-message-banner">{{ error }}</div>
+                    {% endif %}
+                    {% if success %}
+                        <div style="width: 100%; background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 10px 15px; border-radius: 25px; font-size: 13px; font-weight: bold; text-align: center; margin-bottom: 15px;">{{ success }}</div>
                     {% endif %}
 
                     <div class="input-icon-capsule">
@@ -292,9 +295,9 @@
 
                     <div class="form-options-strip">
                         <label class="remember-checkbox-label">
-                            <input type="checkbox" name="remember"> Remember me
+                            <input type="checkbox" name="remember" id="remember-checkbox"> Remember me
                         </label>
-                        <a href="#" class="forgot-pass-anchor" onclick="alert('Routing to password credential reset utility server...')">Forgot Password?</a>
+                        <a href="#" class="forgot-pass-anchor" onclick="openForgotModal(event)">Forgot Password?</a>
                     </div>
 
                     <div style="width: 100%; display: flex; justify-content: center;">
@@ -306,6 +309,35 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Themed Forgot Password Modal (Glassmorphism & Uniform 380px Width) -->
+    <div id="forgot-password-modal" class="global-modal-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(23, 54, 39, 0.45); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 99999; justify-content: center; align-items: center;">
+        <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 24px; padding: 30px 25px; width: 380px; text-align: center; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);" onclick="event.stopPropagation()">
+            <div id="forgot-modal-form-view">
+                <div style="font-family: 'Georgia', serif; font-size: 16px; font-weight: bold; text-transform: uppercase; color: #ffffff; margin-bottom: 15px; letter-spacing: 0.5px;">Password Recovery</div>
+                <div style="font-size: 14px; color: #eae3d2; margin-bottom: 25px; line-height: 1.5; font-weight: 500;">
+                    Please enter the registered email address associated with your administrator account.
+                </div>
+                <div class="form-group" style="text-align: left; margin-bottom: 20px; display: flex; flex-direction: column; gap: 6px;">
+                    <label style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #eae3d2;">Email Address</label>
+                    <input type="email" id="forgot-email-input" placeholder="e.g. admin@company.com" style="width:100%; padding:12px; border:1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #ffffff; border-radius:6px; outline:none;" required autocomplete="off">
+                </div>
+                <div style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
+                    <button type="button" class="btn-login-submit" style="max-width: 130px; font-size: 14px; padding: 10px 0; background-color: #173627; margin:0;" onclick="submitForgotPasswordRequest()">Send Link</button>
+                    <button type="button" class="btn-login-submit" style="max-width: 100px; font-size: 14px; padding: 10px 0; background-color: transparent; color: #ff6b6b; border: 1.5px solid #ff6b6b; margin:0; box-shadow:none;" onclick="closeForgotModal()">Cancel</button>
+                </div>
+            </div>
+            <div id="forgot-modal-success-view" style="display: none;">
+                <div style="font-family: 'Georgia', serif; font-size: 16px; font-weight: bold; text-transform: uppercase; color: #ffffff; margin-bottom: 15px; letter-spacing: 0.5px;">Recovery Link Generated</div>
+                <div style="font-size: 14px; color: #eae3d2; margin-bottom: 25px; line-height: 1.5; font-weight: 500;">
+                    If the email address entered matches a registered user, a secure password reset link has been sent to your email.
+                    <br><br>
+                    Please review your inbox.
+                </div>
+                <button type="button" class="btn-login-submit" style="max-width: 130px; font-size: 14px; padding: 10px 0; background-color: #173627; margin:0;" onclick="closeForgotModal()">Close</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -323,6 +355,69 @@
                 toggleIcon.classList.add('fa-eye');
             }
         }
+
+        function submitForgotPasswordRequest() {
+            const email = document.getElementById('forgot-email-input').value;
+            if (!email) {
+                alert("Please enter a valid email address.");
+                return;
+            }
+
+            fetch('/api/forgot_password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ email: email })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('forgot-modal-form-view').style.display = 'none';
+                document.getElementById('forgot-modal-success-view').style.display = 'block';
+            })
+            .catch(err => {
+                console.error(err);
+                alert("An error occurred. Please try again.");
+            });
+        }
+
+        function openForgotModal(e) {
+            if (e) e.preventDefault();
+            document.getElementById('forgot-email-input').value = '';
+            document.getElementById('forgot-modal-form-view').style.display = 'block';
+            document.getElementById('forgot-modal-success-view').style.display = 'none';
+            document.getElementById('forgot-password-modal').style.display = 'flex';
+        }
+
+        function closeForgotModal() {
+            document.getElementById('forgot-password-modal').style.display = 'none';
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            // Pre-fill username and password if remembered
+            const savedUsername = localStorage.getItem("remembered_username");
+            const savedPassword = localStorage.getItem("remembered_password");
+            if (savedUsername) {
+                document.querySelector('input[name="username"]').value = savedUsername;
+                document.getElementById('remember-checkbox').checked = true;
+            }
+            if (savedPassword) {
+                document.getElementById('login-password-field').value = savedPassword;
+            }
+
+            // Bind submit handler to store/clear username and password
+            document.getElementById('login-form-element').addEventListener('submit', function() {
+                const username = document.querySelector('input[name="username"]').value;
+                const password = document.getElementById('login-password-field').value;
+                const remember = document.getElementById('remember-checkbox').checked;
+                
+                if (remember) {
+                    localStorage.setItem("remembered_username", username);
+                    localStorage.setItem("remembered_password", password);
+                } else {
+                    localStorage.removeItem("remembered_username");
+                    localStorage.removeItem("remembered_password");
+                }
+            });
+        });
     </script>
 </body>
 </html>

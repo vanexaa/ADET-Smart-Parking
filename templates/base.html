@@ -23,7 +23,7 @@
             flex-direction: column;
             padding: 35px 20px;
             box-sizing: border-box;
-            border-right: 4px solid #0f251a;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
             position: fixed;
             height: 100vh;
         }
@@ -78,9 +78,12 @@
         }
 
         .menu-item.active a {
-            background-color: rgba(234, 227, 210, 0.15);
-            border: 2px solid #2ecc71; 
-            color: #2ecc71;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
 
         .divider {
@@ -96,6 +99,96 @@
             box-sizing: border-box;
             background-image: radial-gradient(#cdbf9f 1.5px, transparent 1.5px); /* Polka dot grid matrix texture */
             background-size: 30px 30px;
+        }
+
+        /* Global Themed Modal Styling (Glassmorphism & Uniform 380px Width) */
+        .global-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(23, 54, 39, 0.4); /* Green tint matching theme */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .global-modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .global-modal-box {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 24px;
+            width: 380px; /* narrowed per user feedback */
+            max-width: 90%;
+            padding: 30px 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            box-sizing: border-box;
+            transition: transform 0.3s ease;
+            transform: translateY(-20px);
+        }
+        .global-modal-overlay.active .global-modal-box {
+            transform: translateY(0);
+        }
+        .global-modal-title {
+            font-family: 'Georgia', serif;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #173627;
+            margin-bottom: 15px;
+            letter-spacing: 0.5px;
+        }
+        .global-modal-text {
+            font-size: 15px;
+            color: #3e4943;
+            margin-bottom: 25px;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+        .global-modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        .btn-global-confirm {
+            background-color: #173627;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 24px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .btn-global-confirm:hover {
+            background-color: #0f251a;
+        }
+        .btn-global-cancel {
+            background-color: transparent;
+            color: #b54a4a;
+            border: 1.5px solid #b54a4a;
+            border-radius: 6px;
+            padding: 10px 24px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-global-cancel:hover {
+            background-color: rgba(181, 74, 74, 0.05);
         }
     </style>
     {% block extra_head %}{% endblock %}
@@ -122,11 +215,14 @@
             <div class="divider"></div>
             
             <li class="menu-item {% if active_page == 'settings' %}active{% endif %}">
-                <a href="/settings">⚙️ Settings</a>
+                <a href="/settings">Settings</a>
+            </li>
+            <li class="menu-item {% if active_page == 'profile' %}active{% endif %}">
+                <a href="/profile">Profile</a>
             </li>
             <li class="menu-item">
-                <a href="{{ url_for('logout') }}" style="color: #ff6b6b;">
-        ← Log out
+                <a href="#" onclick="showLogoutModal(event)" style="color: #ff6b6b;">
+                    Log out
                 </a>
             </li>
         </ul>
@@ -136,5 +232,89 @@
         {% block content %}{% endblock %}
     </div>
 
+    <!-- Global Themed Logout Confirmation Modal -->
+    <div id="global-logout-modal" class="global-modal-overlay">
+        <div class="global-modal-box">
+            <div class="global-modal-title">Confirm Logout</div>
+            <div class="global-modal-text">Are you sure you want to log out?</div>
+            <div class="global-modal-buttons">
+                <button class="btn-global-confirm" onclick="window.location.href='/logout'">Confirm</button>
+                <button class="btn-global-cancel" onclick="hideLogoutModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unified Custom Notification Modal -->
+    <div id="custom-notification-modal" class="global-modal-overlay">
+        <div class="global-modal-box">
+            <div class="global-modal-title" id="notification-modal-title">Notification</div>
+            <div class="global-modal-text" id="notification-modal-message"></div>
+            <div class="global-modal-buttons">
+                <button class="btn-global-confirm" id="notification-modal-close-btn" onclick="closeNotificationModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unified Custom Confirmation Modal -->
+    <div id="custom-confirm-modal" class="global-modal-overlay">
+        <div class="global-modal-box">
+            <div class="global-modal-title" id="confirm-modal-title-custom">Confirm Action</div>
+            <div class="global-modal-text" id="confirm-modal-message-custom">Are you sure?</div>
+            <div class="global-modal-buttons">
+                <button class="btn-global-confirm" id="confirm-modal-yes-btn">Confirm</button>
+                <button class="btn-global-cancel" id="confirm-modal-no-btn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showLogoutModal(e) {
+            if (e) e.preventDefault();
+            document.getElementById('global-logout-modal').classList.add('active');
+        }
+        function hideLogoutModal() {
+            document.getElementById('global-logout-modal').classList.remove('active');
+        }
+
+        let notificationCallback = null;
+        function showCustomAlert(title, message, callback = null) {
+            document.getElementById('notification-modal-title').innerText = title;
+            document.getElementById('notification-modal-message').innerText = message;
+            notificationCallback = callback;
+            document.getElementById('custom-notification-modal').classList.add('active');
+        }
+        function closeNotificationModal() {
+            document.getElementById('custom-notification-modal').classList.remove('active');
+            if (notificationCallback) {
+                const cb = notificationCallback;
+                notificationCallback = null;
+                cb();
+            }
+        }
+
+        let confirmYesCallback = null;
+        let confirmNoCallback = null;
+        function showCustomConfirm(title, message, onYes, onNo = null) {
+            document.getElementById('confirm-modal-title-custom').innerText = title;
+            document.getElementById('confirm-modal-message-custom').innerText = message;
+            confirmYesCallback = onYes;
+            confirmNoCallback = onNo;
+            
+            const yesBtn = document.getElementById('confirm-modal-yes-btn');
+            const noBtn = document.getElementById('confirm-modal-no-btn');
+            
+            yesBtn.onclick = function() {
+                document.getElementById('custom-confirm-modal').classList.remove('active');
+                if (confirmYesCallback) confirmYesCallback();
+            };
+            
+            noBtn.onclick = function() {
+                document.getElementById('custom-confirm-modal').classList.remove('active');
+                if (confirmNoCallback) confirmNoCallback();
+            };
+            
+            document.getElementById('custom-confirm-modal').classList.add('active');
+        }
+    </script>
 </body>
 </html>

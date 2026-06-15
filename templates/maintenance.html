@@ -35,7 +35,17 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
     }
+    .summary-box:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .summary-box.active.sb-pending { background-color: rgba(243, 156, 18, 0.08); box-shadow: inset 0 0 0 1px #f39c12; }
+    .summary-box.active.sb-progress { background-color: rgba(52, 152, 219, 0.08); box-shadow: inset 0 0 0 1px #3498db; }
+    .summary-box.active.sb-complete { background-color: rgba(46, 204, 113, 0.08); box-shadow: inset 0 0 0 1px #2ecc71; }
     .sb-title {
         font-size: 11px;
         font-weight: bold;
@@ -163,7 +173,9 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.4);
+        background-color: rgba(23, 54, 39, 0.4); /* match base.html */
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         display: flex;
         justify-content: center;
         align-items: center;
@@ -177,12 +189,21 @@
         pointer-events: auto;
     }
     .modal-box {
-        background-color: #fbf9f4;
-        border: 2px solid #e1dacb;
-        border-radius: 16px;
-        width: 500px;
-        padding: 25px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        background: rgba(255, 255, 255, 0.7); /* glassmorphism */
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        border-radius: 24px;
+        width: 480px; /* narrowed slightly for better form layout */
+        max-width: 90%;
+        padding: 30px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        box-sizing: border-box;
+        transition: transform 0.3s ease;
+        transform: translateY(-20px);
+    }
+    .modal-overlay.active .modal-box {
+        transform: translateY(0);
     }
     .modal-box-title {
         font-family: 'Georgia', serif;
@@ -237,39 +258,43 @@
     }
     .btn-cancel {
         background-color: transparent;
-        color: #7a7261;
-        border: 1px solid #ded6c2;
+        color: #e74c3c;
+        border: 1.5px solid #e74c3c;
         border-radius: 6px;
         padding: 10px 20px;
         font-size: 13px;
         font-weight: bold;
         cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .btn-cancel:hover {
+        background-color: rgba(231, 76, 60, 0.05);
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="maintenance-title">Maintenance Backlog</div>
-<div class="maintenance-subtitle">Track and manage system maintenance tasks</div>
+<div class="maintenance-title">Admin System Notes</div>
+<div class="maintenance-subtitle">Your personal checklist for hardware and software upkeep</div>
 
 <div class="summary-strip">
-    <div class="summary-box sb-pending">
-        <div class="sb-title">⏳ Pending</div>
+    <div class="summary-box sb-pending" onclick="toggleStatusFilter('Pending')">
+        <div class="sb-title">Pending</div>
         <div id="count-pending" class="sb-count">0</div>
     </div>
-    <div class="summary-box sb-progress">
-        <div class="sb-title">🔧 In Progress</div>
+    <div class="summary-box sb-progress" onclick="toggleStatusFilter('In Progress')">
+        <div class="sb-title">In Progress</div>
         <div id="count-progress" class="sb-count">0</div>
     </div>
-    <div class="summary-box sb-complete">
-        <div class="sb-title">✅ Completed</div>
+    <div class="summary-box sb-complete" onclick="toggleStatusFilter('Completed')">
+        <div class="sb-title">Completed</div>
         <div id="count-complete" class="sb-count">0</div>
     </div>
 </div>
 
 <div class="list-header-bar">
     <div class="list-headline">All Tasks (<span id="total-tasks-label">0</span>)</div>
-    <button class="add-task-btn" onclick="openAddModal()">➕ Add Task</button>
+    <button class="add-task-btn" onclick="openAddModal()">Add Task</button>
 </div>
 
 <div id="tasks-list-root" class="task-container">
@@ -285,8 +310,8 @@
                     <input type="text" id="add-title" placeholder="Task title" required>
                 </div>
                 <div class="form-group">
-                    <label>Assigned To</label>
-                    <input type="text" id="add-assigned" placeholder="Team or person" required>
+                    <label>Category / Tag</label>
+                    <input type="text" id="add-assigned" placeholder="e.g. Hardware, Software" required>
                 </div>
             </div>
             <div class="form-group">
@@ -312,8 +337,8 @@
                 </div>
             </div>
             <div class="form-buttons-row">
-                <button type="submit" class="btn-submit">💾 Save</button>
-                <button type="button" class="btn-cancel" onclick="closeAddModal()">✕ Cancel</button>
+                <button type="submit" class="btn-submit">Save</button>
+                <button type="button" class="btn-cancel" onclick="closeAddModal()">Cancel</button>
             </div>
         </form>
     </div>
@@ -329,7 +354,7 @@
                 <input type="text" id="edit-title" required>
             </div>
             <div class="form-group">
-                <label>Assigned To</label>
+                <label>Category / Tag</label>
                 <input type="text" id="edit-assigned" required>
             </div>
             <div class="form-group">
@@ -355,44 +380,46 @@
                 </div>
             </div>
             <div class="form-buttons-row">
-                <button type="submit" class="btn-submit">💾 Save Changes</button>
-                <button type="button" class="btn-cancel" onclick="closeEditModal()">✕ Cancel</button>
+                <button type="submit" class="btn-submit">Save Changes</button>
+                <button type="button" class="btn-cancel" onclick="closeEditModal()">Cancel</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
-    // Initial dataset seed 
-    let maintenanceTasks = [
-        {
-            id: 1,
-            title: "Sensor IR-3 Calibration",
-            description: "IR sensor showing inconsistent readings, needs recalibration.",
-            assigned: "Tech Team",
-            priority: "High",
-            status: "In Progress",
-            created: "Created: 2026-05-28"
-        },
-        {
-            id: 2,
-            title: "Parking Slot A-02 Marking Repair",
-            description: "Slot markings are fading, requires line repaint.",
-            assigned: "Maintenance",
-            priority: "Medium",
-            status: "Pending",
-            created: "Created: 2026-05-28"
-        },
-        {
-            id: 3,
-            title: "Arduino Connection Check",
-            description: "Periodic connection checks on absolute port streams.",
-            assigned: "IT Team",
-            priority: "Low",
-            status: "Completed",
-            created: "Created: 2026-05-20"
+    let maintenanceTasks = [];
+
+    function loadTasks() {
+        fetch('/api/tasks/get')
+            .then(res => res.json())
+            .then(data => {
+                if(data.error) return;
+                maintenanceTasks = data;
+                renderBacklogBoard();
+            })
+            .catch(err => console.error("Error loading tasks:", err));
+    }
+
+    let currentFilter = null;
+
+    function toggleStatusFilter(status) {
+        if (currentFilter === status) {
+            currentFilter = null;
+        } else {
+            currentFilter = status;
         }
-    ];
+        
+        // Highlight active filter box
+        document.querySelectorAll('.summary-box').forEach(box => box.classList.remove('active'));
+        if (currentFilter) {
+            if (currentFilter === 'Pending') document.querySelector('.sb-pending').classList.add('active');
+            if (currentFilter === 'In Progress') document.querySelector('.sb-progress').classList.add('active');
+            if (currentFilter === 'Completed') document.querySelector('.sb-complete').classList.add('active');
+        }
+        
+        renderBacklogBoard();
+    }
 
     function renderBacklogBoard() {
         const root = document.getElementById('tasks-list-root');
@@ -401,8 +428,16 @@
         let counts = { Pending: 0, "In Progress": 0, Completed: 0 };
 
         maintenanceTasks.forEach(task => {
-            counts[task.status]++;
+            if (counts[task.status] !== undefined) {
+                counts[task.status]++;
+            }
+        });
 
+        const displayedTasks = currentFilter 
+            ? maintenanceTasks.filter(t => t.status === currentFilter)
+            : maintenanceTasks;
+
+        displayedTasks.forEach(task => {
             const card = document.createElement('div');
             card.className = 'task-card';
             
@@ -417,11 +452,15 @@
                         <span class="status-badge ${statClass}">${task.status}</span>
                     </div>
                     <div style="font-size: 13px; color: #5d5543; margin-top: 2px;">${task.description}</div>
-                    <div class="task-meta-text">Assigned: ${task.assigned} &nbsp;|&nbsp; ${task.created}</div>
+                    <div class="task-meta-text">Category: ${task.assigned} &nbsp;|&nbsp; ${task.created}</div>
                 </div>
                 <div class="task-actions-side">
-                    <button class="icon-action-btn" onclick="openEditModal(${task.id})">📝</button>
-                    <button class="icon-action-btn btn-delete" onclick="deleteTask(${task.id})">🗑️</button>
+                    <button class="icon-action-btn" onclick="openEditModal(${task.id})" title="Edit Task" style="display: inline-flex; align-items: center; justify-content: center;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                    </button>
+                    <button class="icon-action-btn btn-delete" onclick="deleteTask(${task.id})" title="Delete Task" style="display: inline-flex; align-items: center; justify-content: center;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                    </button>
                 </div>
             `;
             root.appendChild(card);
@@ -430,7 +469,12 @@
         document.getElementById('count-pending').innerText = counts['Pending'];
         document.getElementById('count-progress').innerText = counts['In Progress'];
         document.getElementById('count-complete').innerText = counts['Completed'];
-        document.getElementById('total-tasks-label').innerText = maintenanceTasks.length;
+        
+        if (currentFilter) {
+            document.getElementById('total-tasks-label').innerText = `${displayedTasks.length} of ${maintenanceTasks.length} (${currentFilter})`;
+        } else {
+            document.getElementById('total-tasks-label').innerText = maintenanceTasks.length;
+        }
     }
 
     function openAddModal() { document.getElementById('add-modal').classList.add('active'); }
@@ -453,47 +497,48 @@
 
     function handleAddTaskSubmit(e) {
         e.preventDefault();
-        const today = new Date().toISOString().split('T')[0];
-        
-        const newTask = {
-            id: Date.now(),
-            title: document.getElementById('add-title').value,
-            assigned: document.getElementById('add-assigned').value,
-            description: document.getElementById('add-desc').value,
-            priority: document.getElementById('add-priority').value,
-            status: document.getElementById('add-status').value,
-            created: `Created: ${today}`
-        };
-
-        maintenanceTasks.unshift(newTask);
-        renderBacklogBoard();
-        closeAddModal();
+        fetch('/api/tasks/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                title: document.getElementById('add-title').value,
+                assigned: document.getElementById('add-assigned').value,
+                description: document.getElementById('add-desc').value,
+                priority: document.getElementById('add-priority').value,
+                status: document.getElementById('add-status').value
+            })
+        }).then(() => {
+            closeAddModal();
+            loadTasks();
+        });
     }
 
     function handleEditTaskSubmit(e) {
         e.preventDefault();
-        const id = parseInt(document.getElementById('edit-id').value);
-        const task = maintenanceTasks.find(t => t.id === id);
-        
-        if (task) {
-            task.title = document.getElementById('edit-title').value;
-            task.assigned = document.getElementById('edit-assigned').value;
-            task.description = document.getElementById('edit-desc').value;
-            task.priority = document.getElementById('edit-priority').value;
-            task.status = document.getElementById('edit-status').value;
-        }
-
-        renderBacklogBoard();
-        closeEditModal();
+        const id = document.getElementById('edit-id').value;
+        fetch(`/api/tasks/edit/${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                title: document.getElementById('edit-title').value,
+                assigned: document.getElementById('edit-assigned').value,
+                description: document.getElementById('edit-desc').value,
+                priority: document.getElementById('edit-priority').value,
+                status: document.getElementById('edit-status').value
+            })
+        }).then(() => {
+            closeEditModal();
+            loadTasks();
+        });
     }
 
     function deleteTask(id) {
-        if(confirm("Are you sure you want to delete this maintenance record?")) {
-            maintenanceTasks = maintenanceTasks.filter(t => t.id !== id);
-            renderBacklogBoard();
-        }
+        showCustomConfirm("Delete Task", "Are you sure you want to delete this maintenance record?", () => {
+            fetch(`/api/tasks/delete/${id}`, { method: 'POST' })
+            .then(() => loadTasks());
+        });
     }
 
-    renderBacklogBoard();
+    loadTasks();
 </script>
 {% endblock %}

@@ -97,33 +97,52 @@
         background-color: #fff4d4;
     }
 
-    .table-actions-footer {
-        padding: 22px 30px;
-        display: flex;
-        justify-content: flex-end;
-        background-color: #ffffff;
-    }
-
-    .export-action-trigger {
-        font-family: 'Georgia', serif;
-        color: #7a7261;
-        font-size: 16px;
-        font-weight: bold;
-        text-decoration: underline;
-        cursor: pointer;
-        background: none;
+    .btn-export {
+        background-color: #173627;
+        color: #ffffff;
         border: none;
-        padding: 0;
-        transition: color 0.2s ease;
+        border-radius: 8px;
+        padding: 8px 18px;
+        font-size: 13px;
+        font-weight: bold;
+        text-decoration: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .export-action-trigger:hover {
-        color: #173627;
+    .btn-export:hover {
+        background-color: #0f251a;
+        color: #ffffff;
+    }
+    .date-filter-input {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        color: #4a4a4a;
+        font-weight: bold;
+        outline: none;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="monitor-header">Parking Slot Monitor</div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <div class="monitor-header" style="margin-bottom: 0;">Parking Slot Monitor</div>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="history-date-filter" style="font-size: 11px; font-weight: bold; color: #7a7261; text-transform: uppercase;">Filter Date:</label>
+            <input type="date" id="history-date-filter" class="date-filter-input" onchange="handleDateChange()">
+        </div>
+        <a id="export-link" class="btn-export" href="/export_history">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Export Logs
+        </a>
+    </div>
+</div>
 
 <div class="table-card-wrapper">
     <table class="monitor-table">
@@ -136,41 +155,10 @@
                 <th style="width: 25%;">Last Updated</th>
             </tr>
         </thead>
-        <tbody>
-            <tr>
-                <td class="slot-cell-text">001</td>
-                <td class="type-cell-text">REGULAR</td>
-                <td>IR-3</td>
-                <td><span id="log-badge-slot1" class="table-badge available">Available</span></td>
-                <td><span id="log-time-slot1" style="font-family: sans-serif;">--:--:--</span></td>
-            </tr>
-            <tr>
-                <td class="slot-cell-text">002</td>
-                <td class="type-cell-text">REGULAR</td>
-                <td>IR-4</td>
-                <td><span id="log-badge-slot2" class="table-badge available">Available</span></td>
-                <td><span id="log-time-slot2" style="font-family: sans-serif;">--:--:--</span></td>
-            </tr>
-            <tr>
-                <td class="slot-cell-text">003</td>
-                <td class="type-cell-text">REGULAR</td>
-                <td>IR-5</td>
-                <td><span id="log-badge-slot3" class="table-badge available">Available</span></td>
-                <td><span id="log-time-slot3" style="font-family: sans-serif;">--:--:--</span></td>
-            </tr>
-            <tr>
-                <td class="slot-cell-text" style="color: #947437;">004</td>
-                <td class="type-cell-text" style="color: #947437;">PWD</td>
-                <td>IR-6</td>
-                <td><span id="log-badge-slot4" class="table-badge available">Available</span></td>
-                <td><span id="log-time-slot4" style="font-family: sans-serif;">--:--:--</span></td>
-            </tr>
+        <tbody id="history-table-body">
+            <!-- Dynamic rows will be inserted here -->
         </tbody>
     </table>
-    
-    <div class="table-actions-footer">
-        <button class="export-action-trigger" onclick="alert('Exporting data tracking history logs...')">Export History</button>
-    </div>
 </div>
 
 <script>
@@ -179,43 +167,52 @@
         return d.toTimeString().split(' ')[0];
     }
 
-    let localCacheStates = { slot1: "", slot2: "", slot3: "", slot4_pwd: "" };
+    let localCacheStates = {};
 
     function synchronizeHistoryLogs() {
-        fetch('/get_data')
+        const dateVal = document.getElementById('history-date-filter').value;
+        let url = '/api/history';
+        if (dateVal) {
+            url += `?date=${dateVal}`;
+        }
+
+        fetch(url)
             .then(response => response.json())
             .then(data => {
-                const schema = [
-                    { dataKey: 'slot1', targetIndex: 1 },
-                    { dataKey: 'slot2', targetIndex: 2 },
-                    { dataKey: 'slot3', targetIndex: 3 },
-                    { dataKey: 'slot4_pwd', targetIndex: 4 }
-                ];
+                if (data.error) return;
+                
+                const tbody = document.getElementById("history-table-body");
+                tbody.innerHTML = ""; // Clear existing
 
-                schema.forEach(item => {
-                    const sensorReading = data[item.dataKey];
-                    const badge = document.getElementById(`log-badge-slot${item.targetIndex}`);
-                    const clock = document.getElementById(`log-time-slot${item.targetIndex}`);
+                data.forEach((slot) => {
+                    const statusClass = slot.status.toLowerCase();
+                    const badgeClass = (slot.type === "PWD" && slot.status === "Occupied") 
+                                       ? "table-badge pwd-filled" 
+                                       : `table-badge ${statusClass}`;
 
-                    if (badge) {
-                        // Only refresh text and timestamp if state changes to match design requirements
-                        if (localCacheStates[item.dataKey] !== sensorReading) {
-                            localCacheStates[item.dataKey] = sensorReading;
-                            
-                            badge.innerText = sensorReading;
-                            clock.innerText = generateLiveTimestamp();
-
-                            // Maintain specific design color codes for PWD active status
-                            if (item.targetIndex === 4 && sensorReading === "Filled") {
-                                badge.className = "table-badge pwd-filled";
-                            } else {
-                                badge.className = `table-badge ${sensorReading.toLowerCase()}`;
-                            }
-                        }
-                    }
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td class="slot-cell-text" ${slot.type === 'PWD' ? 'style="color: #947437;"' : ''}>${slot.name}</td>
+                        <td class="type-cell-text" ${slot.type === 'PWD' ? 'style="color: #947437;"' : ''}>${slot.type}</td>
+                        <td>Virtual Sensor</td>
+                        <td><span class="${badgeClass}">${slot.status}</span></td>
+                        <td><span style="font-family: sans-serif;">${slot.time}</span></td>
+                    `;
+                    tbody.appendChild(tr);
                 });
             })
             .catch(error => console.error("History Log Sync Error:", error));
+    }
+
+    function handleDateChange() {
+        const dateVal = document.getElementById('history-date-filter').value;
+        const exportLink = document.getElementById('export-link');
+        if (dateVal) {
+            exportLink.href = `/export_history?date=${dateVal}`;
+        } else {
+            exportLink.href = '/export_history';
+        }
+        synchronizeHistoryLogs();
     }
 
     // Keep data perfectly aligned every second

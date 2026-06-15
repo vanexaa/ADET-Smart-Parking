@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<style>
+    .main-content {
+        background-color: #ece9e1 !important;
+        background-image: none !important;
+    }
+    .profile-header {
+        font-family: 'Georgia', serif;
+        font-size: 32px;
+        color: #173627;
+        margin-bottom: 2px;
+        font-weight: bold;
+    }
+    .profile-subtitle {
+        font-size: 14px;
+        color: #7a7261;
+        font-weight: bold;
+        margin-bottom: 30px;
+    }
+    .profile-card {
+        background-color: #ffffff;
+        border: 2px solid #e1dacb;
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+    }
+    .card-title {
+        font-family: 'Georgia', serif;
+        font-size: 18px;
+        color: #173627;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 20px;
+        max-width: 400px;
+    }
+    .form-group label {
+        font-size: 11px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #7a7261;
+    }
+    .form-group input {
+        background-color: #ffffff;
+        border: 1px solid #ded6c2;
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 14px;
+        color: #4a4a4a;
+        outline: none;
+    }
+    .btn-submit {
+        background-color: #173627;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 24px;
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+    .btn-submit:hover {
+        background-color: #0f251a;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-header">Admin Profile Settings</div>
+<div class="profile-subtitle">Update your admin credentials and manage account security</div>
+
+<div class="profile-card">
+    <div class="card-title">Change Username</div>
+    <form id="username-form" onsubmit="handleUsernameUpdate(event)">
+        <div class="form-group">
+            <label>New Username</label>
+            <input type="text" id="new-username" placeholder="Enter new username" required>
+        </div>
+        <div class="form-group">
+            <label>Confirm Password (To authorize)</label>
+            <input type="password" id="username-confirm-password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn-submit">Update Username</button>
+    </form>
+</div>
+
+<div class="profile-card">
+    <div class="card-title">Change Email Address</div>
+    <form id="email-form" onsubmit="handleEmailUpdate(event)">
+        <div class="form-group">
+            <label>Current Email</label>
+            <input type="text" value="{{ current_email }}" disabled style="background-color: #f1ebd8; color: #7a7261;">
+        </div>
+        <div class="form-group">
+            <label>New Email Address</label>
+            <input type="email" id="new-email" placeholder="Enter new email" required autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label>Confirm Password (To authorize)</label>
+            <input type="password" id="email-confirm-password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn-submit">Update Email</button>
+    </form>
+</div>
+
+<div class="profile-card">
+    <div class="card-title">Update Password</div>
+    <form id="password-form" onsubmit="handlePasswordUpdate(event)">
+        <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" id="current-password" placeholder="Enter current password" required>
+        </div>
+        <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="new-password" placeholder="Enter new password" required>
+        </div>
+        <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="confirm-new-password" placeholder="Confirm new password" required>
+        </div>
+        <button type="submit" class="btn-submit">Update Password</button>
+    </form>
+</div>
+
+<script>
+    function handleUsernameUpdate(e) {
+        e.preventDefault();
+        const newUsername = document.getElementById('new-username').value;
+        const password = document.getElementById('username-confirm-password').value;
+
+        fetch('/profile/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                action: 'username',
+                new_username: newUsername,
+                password: password
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showCustomAlert("Error", data.error);
+            } else {
+                showCustomAlert("Success", data.message, () => {
+                    window.location.reload();
+                });
+                document.getElementById('username-form').reset();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showCustomAlert("Error", "Error updating username.");
+        });
+    }
+
+    function handleEmailUpdate(e) {
+        e.preventDefault();
+        const newEmail = document.getElementById('new-email').value;
+        const password = document.getElementById('email-confirm-password').value;
+
+        fetch('/profile/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                action: 'email',
+                new_email: newEmail,
+                password: password
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showCustomAlert("Error", data.error);
+            } else {
+                showCustomAlert("Success", data.message, () => {
+                    window.location.reload();
+                });
+                document.getElementById('email-form').reset();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showCustomAlert("Error", "Error updating email.");
+        });
+    }
+
+    function handlePasswordUpdate(e) {
+        e.preventDefault();
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmNewPassword = document.getElementById('confirm-new-password').value;
+
+        if (newPassword !== confirmNewPassword) {
+            showCustomAlert("Error", "New passwords do not match.");
+            return;
+        }
+
+        fetch('/profile/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                action: 'password',
+                current_password: currentPassword,
+                new_password: newPassword,
+                confirm_password: confirmNewPassword
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showCustomAlert("Error", data.error);
+            } else {
+                showCustomAlert("Success", data.message);
+                document.getElementById('password-form').reset();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showCustomAlert("Error", "Error updating password.");
+        });
+    }
+</script>
+{% endblock %}

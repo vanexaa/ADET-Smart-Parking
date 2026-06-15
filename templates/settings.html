@@ -1,11 +1,13 @@
 {% extends 'base.html' %}
 
+
 {% block extra_head %}
 <style>
     .main-content {
         background-color: #ece9e1 !important;
         background-image: none !important;
     }
+
 
     .mgmt-header-container {
         display: flex;
@@ -31,6 +33,7 @@
         font-weight: bold;
         cursor: pointer;
     }
+
 
     .editor-wrapper-card {
         background-color: #ffffff;
@@ -90,14 +93,19 @@
     }
     .btn-editor-cancel {
         background-color: transparent;
-        color: #7a7261;
-        border: 1px solid #ded6c2;
+        color: #e74c3c;
+        border: 1.5px solid #e74c3c;
         border-radius: 6px;
         padding: 8px 18px;
         font-size: 12px;
         font-weight: bold;
         cursor: pointer;
+        transition: all 0.2s ease;
     }
+    .btn-editor-cancel:hover {
+        background-color: rgba(231, 76, 60, 0.05);
+    }
+
 
     .inventory-section-title {
         font-size: 12px;
@@ -140,13 +148,16 @@
         border-bottom: none;
     }
 
+
     .pill-txt { font-weight: bold; font-size: 11px; text-transform: uppercase; }
     .pill-txt.available { color: #2ecc71; }
     .pill-txt.occupied { color: #e74c3c; }
     .pill-txt.reserved { color: #f39c12; }
 
+
     .type-txt { font-weight: bold; font-size: 11px; text-transform: uppercase; color: #3498db; }
     .type-txt.pwd { color: #f39c12; }
+
 
     .row-ctrl-btn {
         background: none;
@@ -158,6 +169,7 @@
     }
     .row-ctrl-btn:hover { color: #173627; }
     .row-ctrl-btn.del-btn:hover { color: #e74c3c; }
+
 
     .logout-overlay-pane {
         position: fixed;
@@ -172,7 +184,7 @@
     .logout-overlay-pane.active {
         display: block;
     }
-    
+   
     .logout-bubble-box {
         background-color: #fcfbfa;
         border: 2px solid #e1dacb;
@@ -186,7 +198,7 @@
         align-items: center;
         gap: 12px;
     }
-    
+   
     .logout-bubble-box::before {
         content: "";
         position: absolute;
@@ -211,7 +223,7 @@
         display: block;
         width: 0;
     }
-    
+   
     .logout-prompt-message {
         font-family: sans-serif;
         font-size: 13px;
@@ -219,6 +231,7 @@
         font-weight: bold;
         line-height: 1.4;
     }
+
 
     .logout-toggle-container {
         width: 100%;
@@ -243,20 +256,52 @@
 </style>
 {% endblock %}
 
+
 {% block content %}
 <div class="mgmt-header-container">
     <div class="mgmt-title">Parking Slot Management</div>
-    <button class="add-slot-action-btn" onclick="alert('Adding new parking slot parameters...')">➕ Add Slot</button>
+
+    <button class="add-slot-action-btn" onclick="showAddSlotForm()">
+        Add Slot
+    </button>
 </div>
 
+<!-- ADD SLOT FORM (hidden by default) -->
+<div id="add-slot-form" style="display:none; margin-top: 15px;">
+    <div class="editor-wrapper-card">
+
+        <div class="editor-card-label">Add New Slot (Auto-ID System)</div>
+
+        <div class="editor-inputs-row">
+
+
+            <div class="editor-field-cell">
+                <label>Type</label>
+                <select id="new-slot-type">
+                    <option value="Regular">Regular</option>
+                    <option value="PWD">PWD</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="editor-action-footer">
+            <button class="btn-editor-save" onclick="addSlotToDatabase()">Save</button>
+            <button class="btn-editor-cancel" onclick="hideAddSlotForm()">Cancel</button>
+        </div>
+
+    </div>
+</div>
+
+
 <div class="editor-wrapper-card">
-    <div class="editor-card-label" id="editor-panel-headline">Edit Slot A-01</div>
+    <div class="editor-card-label" id="editor-panel-headline">Select a slot to edit</div>
     <form id="slot-editor-form" onsubmit="processSlotUpdate(event)">
-        <input type="hidden" id="target-slot-idx" value="0">
+        <input type="hidden" id="target-slot-id">
         <div class="editor-inputs-row">
             <div class="editor-field-cell">
                 <label>Slot ID</label>
-                <input type="text" id="form-slot-name" value="A-01" required>
+                <input type="text" id="form-slot-name" required>
             </div>
             <div class="editor-field-cell">
                 <label>Status</label>
@@ -270,16 +315,17 @@
                 <label>Type</label>
                 <select id="form-slot-type">
                     <option value="Regular">Regular</option>
-                    <option value="PWD Reserved">PWD Reserved</option>
+                    <option value="PWD">PWD</option>
                 </select>
             </div>
-        </div>
-        <div class="editor-action-footer">
-            <button type="submit" class="btn-editor-save">💾 Save</button>
-            <button type="button" class="btn-editor-cancel" onclick="resetEditorToDefault()">✕ Cancel</button>
-        </div>
+            </div>
+            <div class="editor-action-footer">
+                <button type="submit" class="btn-editor-save">Save</button>
+                <button type="button" class="btn-editor-cancel" onclick="resetEditorToDefault()">Cancel</button>
+            </div>
     </form>
 </div>
+
 
 <div class="inventory-section-title">Current Slots (<span id="slot-inventory-counter">4</span>)</div>
 <div class="inventory-table-container">
@@ -297,115 +343,256 @@
     </table>
 </div>
 
-<div id="logout-verification-modal" class="logout-overlay-pane" onclick="closeLogoutModal()">
-    <div class="logout-bubble-box" id="logout-bubble-element" onclick="event.stopPropagation()">
-        <div class="logout-prompt-message">Are you sure you want to log out?</div>
-        <div class="logout-toggle-container">
-            <button class="btn-logout-confirm" onclick="window.location.href='/'">CONFIRM</button>
+
+<!-- Custom Themed Settings Confirmation Password Modal -->
+<div id="settings-confirm-modal" class="global-modal-overlay">
+    <div class="global-modal-box">
+        <div class="global-modal-title" id="confirm-modal-title">Confirm Action</div>
+        <div class="global-modal-text" id="confirm-modal-message">Please enter your administrator password to authorize this action.</div>
+        <div class="form-group" style="text-align: left; margin-bottom: 20px;">
+            <label style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #7a7261;">Admin Password</label>
+            <input type="password" id="confirm-admin-password" placeholder="Enter password" style="width:100%; padding:10px; border:1px solid #ded6c2; border-radius:6px; outline:none;" required>
+        </div>
+        <div class="global-modal-buttons">
+            <button class="btn-global-confirm" id="confirm-modal-submit-btn" onclick="executePasswordConfirmedAction()">Confirm</button>
+            <button class="btn-global-cancel" onclick="closeConfirmModal()">Cancel</button>
         </div>
     </div>
 </div>
 
+
 <script>
     // --- SLOTS ENGINE OPERATIONS ---
-    let activeSlotsRegistry = [
-        { name: "A-01", status: "Available", type: "Regular" },
-        { name: "A-02", status: "Occupied", type: "Regular" },
-        { name: "A-03", status: "Available", type: "Regular" },
-        { name: "A-04", status: "Reserved", type: "PWD Reserved" }
-    ];
+    let activeSlotsRegistry = [];
+
+function resetEditorToDefault() {
+    document.getElementById('target-slot-id').value = '';
+    document.getElementById('form-slot-name').value = '';
+    document.getElementById('form-slot-status').value = 'Available';
+    document.getElementById('form-slot-type').value = 'Regular';
+    document.getElementById('editor-panel-headline').innerText = 'Select a slot to edit';
+}
+
+function deleteSlotRow(index) {
+    const slot = activeSlotsRegistry[index];
+    showCustomConfirm("Delete Slot", "Are you sure you want to delete slot " + slot.name + "?", () => {
+        fetch(`/settings/delete_slot/${slot.id}`, {
+            method: 'POST'
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                showCustomAlert("Error", data.error);
+                return;
+            }
+            showCustomAlert("Success", "Slot deleted successfully!", () => {
+                loadSlotsFromDatabase();
+            });
+        })
+        .catch(err => {
+            console.error(err);
+            showCustomAlert("Error", "Error deleting slot.");
+        });
+    });
+}
+
+function loadSlotsFromDatabase() {
+    fetch('/get_slots')
+        .then(res => res.json())
+        .then(data => {
+
+            // 🔥 DB is the single source of truth
+            activeSlotsRegistry = data.sort((a,b) => a.name.localeCompare(b.name));
+
+            renderSlotsInventory();
+        })
+        .catch(err => {
+            console.error("Failed to load slots:", err);
+        });
+}
 
     function renderSlotsInventory() {
         const root = document.getElementById('inventory-table-body-root');
         if (!root) return;
         root.innerHTML = '';
-        
+       
         activeSlotsRegistry.forEach((slot, index) => {
             const tr = document.createElement('tr');
             const statusClass = slot.status.toLowerCase();
-            const typeClass = slot.type === "PWD Reserved" ? "pwd" : "regular";
+            const typeClass = slot.type === "PWD" ? "pwd" : "regular";
+
 
             tr.innerHTML = `
                 <td style="font-family: 'Georgia', serif; font-size: 14px; color: #173627;">${slot.name}</td>
                 <td><span class="pill-txt ${statusClass}">${slot.status}</span></td>
                 <td><span class="type-txt ${typeClass}">${slot.type}</span></td>
                 <td style="text-align: center;">
-                    <button class="row-ctrl-btn" onclick="populateEditorFields(${index})">📝</button>
-                    <button class="row-ctrl-btn del-btn" onclick="deleteSlotRow(${index})">🗑️</button>
+                    <button class="row-ctrl-btn" onclick="populateEditorFields(${index})" title="Edit Slot" style="display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                    </button>
+                    <button class="row-ctrl-btn del-btn" onclick="deleteSlotRow(${index})" title="Delete Slot" style="display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                    </button>
                 </td>
             `;
             root.appendChild(tr);
         });
 
+
         document.getElementById('slot-inventory-counter').innerText = activeSlotsRegistry.length;
     }
 
+
     function populateEditorFields(index) {
-        const slot = activeSlotsRegistry[index];
-        document.getElementById('target-slot-idx').value = index;
-        document.getElementById('form-slot-name').value = slot.name;
-        document.getElementById('form-slot-status').value = slot.status;
-        document.getElementById('form-slot-type').value = slot.type;
-        
-        document.getElementById('editor-panel-headline').innerText = `Edit Slot ${slot.name}`;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    const slot = activeSlotsRegistry[index];
+
+    // 🔥 use database ID instead of index
+    document.getElementById('target-slot-id').value = slot.id;
+
+    document.getElementById('form-slot-name').value = slot.name;
+    document.getElementById('form-slot-status').value = slot.status;
+    document.getElementById('form-slot-type').value = slot.type;
+
+    document.getElementById('editor-panel-headline').innerText =
+        `Edit Slot ${slot.name}`;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+
+    let pendingAction = null;
+
+    function showConfirmModal(title, message, callback) {
+        document.getElementById('confirm-modal-title').innerText = title;
+        document.getElementById('confirm-modal-message').innerText = message;
+        document.getElementById('confirm-admin-password').value = '';
+        document.getElementById('settings-confirm-modal').classList.add('active');
+        pendingAction = callback;
+        document.getElementById('confirm-admin-password').focus();
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('settings-confirm-modal').classList.remove('active');
+        pendingAction = null;
+    }
+
+    function executePasswordConfirmedAction() {
+        const password = document.getElementById('confirm-admin-password').value;
+        if (!password) {
+            showCustomAlert("Error", "Password is required.");
+            return;
+        }
+        if (pendingAction) {
+            pendingAction(password);
+        }
+        closeConfirmModal();
     }
 
     function processSlotUpdate(e) {
         e.preventDefault();
-        const index = parseInt(document.getElementById('target-slot-idx').value);
-        
-        activeSlotsRegistry[index].name = document.getElementById('form-slot-name').value;
-        activeSlotsRegistry[index].status = document.getElementById('form-slot-status').value;
-        activeSlotsRegistry[index].type = document.getElementById('form-slot-type').value;
 
-        renderSlotsInventory();
-        resetEditorToDefault();
-    }
+        const slotId = document.getElementById('target-slot-id').value;
 
-    function resetEditorToDefault() {
-        document.getElementById('slot-editor-form').reset();
-        document.getElementById('target-slot-idx').value = "0";
-        document.getElementById('editor-panel-headline').innerText = "Edit Slot A-01";
-    }
-
-    function deleteSlotRow(index) {
-        if(confirm(`Remove slot ${activeSlotsRegistry[index].name} from infrastructure layout?`)) {
-            activeSlotsRegistry.splice(index, 1);
-            renderSlotsInventory();
-            resetEditorToDefault();
+        if (!slotId) {
+            showCustomAlert("Warning", "Please select a slot first.");
+            return;
         }
+
+        const updatedName = document.getElementById('form-slot-name').value;
+        const updatedStatus = document.getElementById('form-slot-status').value;
+        const updatedType = document.getElementById('form-slot-type').value;
+
+        showConfirmModal(
+            "Confirm Slot Edit",
+            `Enter admin password to save changes for slot ${updatedName}:`,
+            function(password) {
+                fetch(`/settings/edit_slot/${slotId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        slot_name: updatedName,
+                        slot_type: updatedType,
+                        status: updatedStatus,
+                        password: password
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        showCustomAlert("Error", data.error);
+                        return;
+                    }
+                    showCustomAlert("Success", "Slot updated successfully!", () => {
+                        resetEditorToDefault();
+                        loadSlotsFromDatabase();
+                    });
+                })
+                .catch(err => {
+                    console.error(err);
+                    showCustomAlert("Error", "Error updating slot.");
+                });
+            }
+        );
     }
 
-
-    // --- 2. GLOBAL INTERCEPT ENGINE ---
+    // ---  GLOBAL INTERCEPT ENGINE ---
     document.addEventListener("DOMContentLoaded", function() {
-        renderSlotsInventory();
-
-        // Target the precise exact signature link string from your untouched base.html
-        const logoutAnchorLink = document.querySelector('a[href="/"][style*="color: #ff6b6b"]');
-        
-        if (logoutAnchorLink) {
-            logoutAnchorLink.addEventListener('click', function(event) {
-                event.preventDefault(); // Stop immediate redirection
-                
-                const modalOverlay = document.getElementById('logout-verification-modal');
-                const bubbleBox = document.getElementById('logout-bubble-element');
-                
-                modalOverlay.classList.add('active');
-                
-                // Track visual boundary metrics
-                const boundaryCoords = logoutAnchorLink.getBoundingClientRect();
-                
-                bubbleBox.style.position = 'absolute';
-                bubbleBox.style.left = (boundaryCoords.right + 25) + 'px';
-                bubbleBox.style.top = (boundaryCoords.top - 12) + 'px';
-            });
-        }
+        loadSlotsFromDatabase();
     });
 
-    function closeLogoutModal() {
-        document.getElementById('logout-verification-modal').classList.remove('active');
+    function closeEditorModal() { 
+        const editorModal = document.getElementById('editor-modal');
+        if (editorModal) editorModal.classList.remove('active');
     }
+
+    function showAddSlotForm() {
+        document.getElementById('add-slot-form').style.display = 'block';
+    }
+
+    function hideAddSlotForm() {
+        document.getElementById('add-slot-form').style.display = 'none';
+        document.getElementById('new-slot-type').value = "Regular";
+    }
+
+    function addSlotToDatabase() {
+        const type = document.getElementById('new-slot-type').value;
+
+        showConfirmModal(
+            "Confirm Add Slot",
+            `Enter admin password to authorize creating a new ${type} slot:`,
+            function(password) {
+                fetch('/settings/add_slot', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        slot_type: type,
+                        password: password
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        showCustomAlert("Error", data.error);
+                        return;
+                    }
+                    showCustomAlert("Success", `Slot created: ${data.slot_name}`, () => {
+                        loadSlotsFromDatabase();
+                        hideAddSlotForm();
+                    });
+                })
+                .catch(err => {
+                    console.error(err);
+                    showCustomAlert("Error", "Error adding slot.");
+                });
+            }
+        );
+    }
+    
 </script>
+
 {% endblock %}
+
